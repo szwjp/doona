@@ -123,10 +123,6 @@ export type Engine = {
   // Whether the configuration text is dae's, which doona reads and writes; a page that infers settings from the text
   // or edits it by hand checks this first.
   daeText: boolean;
-  // Whether the engine keeps its configuration sections in included files by design (dae's managed layout, where the
-  // entry file is read-only). A page that would otherwise treat an include as hand-written checks this before
-  // refusing a write.
-  sectionsInIncludes: boolean;
   // The module the engine's node edit and delete address, or null when they address the main source.
   nodeModule: string | null;
   // The source a new group goes to, when the engine keeps its groups in a module of their own.

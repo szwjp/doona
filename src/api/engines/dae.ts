@@ -172,8 +172,6 @@ export const dae: Engine = {
   snippet,
   redactedSections: () => [],
   daeText: true,
-  // The managed layout: config.d/*.dae holds the sections and config.dae only includes them.
-  sectionsInIncludes: true,
   // cmd/config_nodes.go:37: node create, update and delete all address config.d/node.dae.
   nodeModule: 'config.d/node.dae',
   // A new group goes to the module that owns the group section, or to group.dae as dae does.

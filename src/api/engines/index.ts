@@ -14,7 +14,6 @@ const unknown: Engine = {
   snippet: settings => settings.map(({key, value}) => `${key}: ${value}`).join('\n'),
   redactedSections: () => [],
   daeText: false,
-  sectionsInIncludes: false,
   nodeModule: null,
   groupExit: false,
   chains: false,
