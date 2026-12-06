@@ -122,5 +122,7 @@ export const dae: Engine = {
   // The managed layout: config.d/*.dae holds the sections and config.dae only includes them.
   sectionsInIncludes: true,
   // dae's group grammar has no exit field.
-  groupExit: false
+  groupExit: false,
+  // component/nativeapi/handlers_probes.go:85-88 refuses a warm probe: dae opens a fresh connection per probe.
+  warmProbes: false
 };

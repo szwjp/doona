@@ -52,6 +52,13 @@ it.each([
   expect(optionsProbe(capabilities, {type: 'node', node_id: 'n'}, pick({family}))?.ip_version).toBe(expected);
 });
 
+it('sends a cold probe when the engine refuses warm ones', () => {
+  const target = {type: 'node', node_id: 'n'} as const;
+  expect(optionsProbe(caps, target, pick({cold: false}), undefined, undefined, false)?.warmth).toBe('cold');
+  expect(optionsProbe(caps, target, pick({cold: false}), undefined, undefined, true)?.warmth).toBe('warm');
+  expect(optionsProbe(caps, target, pick({cold: true}), undefined, undefined, true)?.warmth).toBe('cold');
+});
+
 it.each([
   ['http', 'http', ['tcp']],
   ['tcp_connect', 'tcp_connect', ['tcp']],

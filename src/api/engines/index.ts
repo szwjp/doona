@@ -16,6 +16,7 @@ const unknown: Engine = {
   daeText: false,
   sectionsInIncludes: false,
   groupExit: false,
+  warmProbes: true,
   nodeLinkSchemes: null,
   globalSettings: null,
   restartOnly: [],

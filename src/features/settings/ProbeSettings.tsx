@@ -14,13 +14,12 @@ const card = settingsCard('probes');
 export function ProbeSettingsCard() {
   const t = useT();
   const caps = useCapabilities();
-  const version = useVersion().data;
+  const engine = engineOf(useVersion().data);
   const options = useProbeOptions();
   const resources = caps.data?.resources;
   const choices = probeChoices(caps.data, 'node');
   const versions = resources?.probes.ip_versions ?? [];
-  const config =
-    offered(resources, 'config', {whileLoading: false}) && engineOf(version).globalSettings ? href('config', {tab: 'global', field: 'tcp_check_url'}) : null;
+  const config = offered(resources, 'config', {whileLoading: false}) && engine.globalSettings ? href('config', {tab: 'global', field: 'tcp_check_url'}) : null;
   return (
     <Card level={2} title={t(card.titleKey)} titleId={card.headingId}>
       {!resources ? (
@@ -59,12 +58,10 @@ export function ProbeSettingsCard() {
               <LabeledSelect
                 label={t('settings.probeWarmth')}
                 description={t('settings.probeWarmthHelp')}
-                value={options.cold ? 'cold' : 'warm'}
+                value={options.cold || !engine.warmProbes ? 'cold' : 'warm'}
+                isDisabled={!engine.warmProbes}
                 onChange={warmth => saveProbeOptions({cold: warmth === 'cold'})}
-                items={[
-                  {id: 'warm', label: t('settings.probeWarm')},
-                  {id: 'cold', label: t('settings.probeCold')}
-                ]}
+                items={[...(engine.warmProbes ? [{id: 'warm', label: t('settings.probeWarm')}] : []), {id: 'cold', label: t('settings.probeCold')}]}
               />
             </div>
             <div className="rp-contents" data-setting="probeMembers">

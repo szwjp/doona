@@ -160,5 +160,7 @@ export const honk: Engine = {
   // honk keeps the sections in its entry file; a node in an include is hand-written, not something its API owns.
   sectionsInIncludes: false,
   // honk's group grammar has a per-group exit node.
-  groupExit: true
+  groupExit: true,
+  // honk reuses the probe connection when asked to.
+  warmProbes: true
 };

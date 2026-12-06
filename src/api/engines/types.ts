@@ -129,6 +129,8 @@ export type Engine = {
   sectionsInIncludes: boolean;
   // Whether the engine's configuration has honk's `exit` group field; dae has no such field.
   groupExit: boolean;
+  // Whether the engine accepts a warm probe that reuses a connection; dae opens a fresh one per probe and refuses warm.
+  warmProbes: boolean;
   nodeLinkSchemes: readonly string[] | null;
   globalSettings: SettingsSection | null;
   // The global settings the engine applies only when it restarts, so a write that changes them is refused.
