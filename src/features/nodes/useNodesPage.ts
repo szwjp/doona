@@ -187,8 +187,10 @@ export function useNodesPage({go, query}: PageProps) {
   const source = useMainSourceEdit();
   // A subscription is edited in whichever source declares it, and only in dae text this page knows how to write.
   const version = useVersion().data;
-  const daeText = engineOf(version).daeText;
-  const sectionsInIncludes = engineOf(version).sectionsInIncludes;
+  const engine = engineOf(version);
+  const daeText = engine.daeText;
+  const nodeModule = engine.nodeModule;
+  const chains = engine.chains;
   const parsed =
     dialog?.kind === 'node' &&
     !byChain &&
@@ -245,20 +247,26 @@ export function useNodesPage({go, query}: PageProps) {
   );
   // A proxy chain is written as text: created in the main source, edited in the one source that declares it.
   const mainSource = sources.find(item => item.kind === 'main');
-  const chainCreate = !!mainSource && editableSource(daeText, source.writable, mainSource, isComplete(mainSource));
+  const chainCreate = chains && !!mainSource && editableSource(daeText, source.writable, mainSource, isComplete(mainSource));
   const nodeEdit = useCallback(
     (node: Node) => {
-      if (node.protocol === 'chain') {
+      if (chains && node.protocol === 'chain') {
         const own = authoredChains.filter(item => item.entry.name === node.name);
         if (own.length !== 1 || !editableSource(daeText, source.writable, own[0].source, isComplete(own[0].source))) return null;
         return () => open({kind: 'editChain', ...own[0]});
       }
       const own = authored.filter(item => item.entry.name === node.name);
       const inline = providers.data?.providers.some(provider => provider.id === node.provider_id && provider.kind === 'inline');
-      if (!inline || own.length !== 1 || !editableSource(daeText, source.writable, own[0].source, isComplete(own[0].source))) return null;
+      if (
+        !inline ||
+        own.length !== 1 ||
+        (nodeModule !== null && own[0].source.path !== nodeModule) ||
+        !editableSource(daeText, source.writable, own[0].source, isComplete(own[0].source))
+      )
+        return null;
       return () => open({kind: 'editNode', ...own[0]});
     },
-    [authored, authoredChains, providers.data, daeText, source.writable, isComplete, open]
+    [authored, authoredChains, chains, providers.data, daeText, nodeModule, source.writable, isComplete, open]
   );
   const chainHops = useCallback(
     (node: Node) => {
@@ -273,27 +281,39 @@ export function useNodesPage({go, query}: PageProps) {
   // The add dialog offers custom groups only: a subscription, region or rule group takes its nodes from its own filters.
   const joinChoices = useMemo(() => joinable.filter(customGroup).map(entry => ({id: entry.name, label: entry.name})), [joinable]);
   const joinPicked = joinPick.filter(name => joinChoices.some(choice => choice.id === name));
-  // A node in an include is out of this page's reach only when the engine keeps its sections in the main file: dae
-  // writes each section to its own file (config.d/node.dae), so there the include is where its API deletes the node.
+  // A node in an include is out of this page's reach unless the engine edits that include directly: dae's node routes
+  // address config.d/node.dae, so only the nodes declared there are removable.
   const nodeInInclude = useCallback(
-    (node: Node) =>
-      !sectionsInIncludes && declaredInInclude([...authored, ...authoredChains].filter(item => item.entry.name === node.name)),
-    [authored, authoredChains, sectionsInIncludes]
+    (node: Node) => nodeModule === null && declaredInInclude([...authored, ...authoredChains].filter(item => item.entry.name === node.name)),
+    [authored, authoredChains, nodeModule]
   );
   const providerInInclude = useCallback((item: ProviderRow) => declaredInInclude(item.sourceTag ? (declared.get(item.sourceTag) ?? []) : []), [declared]);
   const removableNodes = useMemo(() => {
     const inline = new Set((providers.data?.providers ?? []).filter(item => item.kind === 'inline').map(item => item.id));
+    const managed = new Set<string>();
+    if (nodeModule !== null) {
+      const elsewhere = new Set<string>();
+      for (const places of [authored, authoredChains]) {
+        for (const {source, entry} of places) (source.path === nodeModule ? managed : elsewhere).add(entry.name);
+      }
+      for (const name of elsewhere) managed.delete(name);
+    }
     return new Map(
       (resources?.nodes.can_manage ? (nodeList ?? []) : [])
-        .filter(node => node.protocol !== 'chain' && typeof node.provider_id === 'string' && inline.has(node.provider_id) && !nodeInInclude(node))
+        .filter(
+          node =>
+            typeof node.provider_id === 'string' &&
+            inline.has(node.provider_id) &&
+            (nodeModule !== null ? managed.has(node.name) : node.protocol !== 'chain' && !nodeInInclude(node))
+        )
         .map(node => [node.id, node])
     );
-  }, [providers.data, resources?.nodes.can_manage, nodeList, nodeInInclude]);
+  }, [providers.data, resources?.nodes.can_manage, nodeList, nodeInInclude, nodeModule, authored, authoredChains]);
   // honk's DELETE refuses a proxy chain, so a chain declared once in an editable main source is deleted as text.
   const removableChains = useMemo(
     () =>
       new Map(
-        (resources?.nodes.can_manage ? (nodeList ?? []) : []).flatMap(node => {
+        (resources?.nodes.can_manage && chains ? (nodeList ?? []) : []).flatMap(node => {
           const own = authoredChains.filter(item => item.entry.name === node.name);
           return node.protocol === 'chain' &&
             own.length === 1 &&
@@ -303,7 +323,7 @@ export function useNodesPage({go, query}: PageProps) {
             : [];
         })
       ),
-    [resources?.nodes.can_manage, nodeList, authoredChains, daeText, source.writable, isComplete]
+    [resources?.nodes.can_manage, chains, nodeList, authoredChains, daeText, source.writable, isComplete]
   );
   const currentRemovable = useRef(removableNodes);
   useLayoutEffect(() => {
@@ -312,12 +332,14 @@ export function useNodesPage({go, query}: PageProps) {
   // A node or chain that a group, chain or DNS upstream still names would leave that reference dangling.
   const referrersOf = useCallback(
     (name: string) => {
+      // dae's DELETE edits the node module and leaves the references it cannot see to the server.
+      if (nodeModule !== null) return null;
       const labels = sources
         .flatMap(item => nodeReferrers(item.content, name))
         .map(by => (by.kind === 'dns' ? t('nodes.referrerDns', {name: by.name}) : by.name));
       return labels.length ? formatList(lang, [...new Set(labels)]) : null;
     },
-    [sources, t, lang]
+    [nodeModule, sources, t, lang]
   );
   const removeBatch = useMemo(() => {
     const nodes: Node[] = [];
@@ -629,7 +651,7 @@ export function useNodesPage({go, query}: PageProps) {
         toast('positive', t('nodes.removed', {name: dialog.item.name}));
       } else {
         if (referrers) return;
-        if (dialog.item.protocol === 'chain') {
+        if (nodeModule === null && dialog.item.protocol === 'chain') {
           const chain = removableChains.get(dialog.item.id);
           if (!chain) {
             refuse(t(nodeInInclude(dialog.item) ? 'nodes.removeInclude' : 'nodes.editNodeMissing'));
@@ -713,7 +735,7 @@ export function useNodesPage({go, query}: PageProps) {
             ? newName !== '' && !!nodeValue.trim() && nodeFormReason('node', newName, nodeValue, t) === null && !nodeNameError && !linkError && !headerError
             : dialog?.kind === 'removeNodes'
               ? removeNodes.length > 0
-              : true;
+              : dialog?.kind !== 'removeNode' || nodeModule === null || removableNodes.has(dialog.item.id);
   const formValid = chainState ? chainState.valid : nodeFormValid;
   const subscription: SubscriptionDraft = {name: form.name, url: form.value, interval: form.interval, agent: form.agent, cache: form.cache, route: form.route};
   // A new subscription shows each option the backend lists, with its default preselected or as the placeholder; an

@@ -817,6 +817,7 @@
   "group.addAlternative": "Add OR match",
   "group.allNodes": "All nodes",
   "group.badName": "Use only letters, digits, underscores, periods and hyphens.",
+  "group.daeNameStart": "dae group names start with a letter or underscore, and must_ is reserved.",
   "group.byRule": "Selected by rules",
   "group.create": "Create",
   "group.customExpression": "Custom expression",

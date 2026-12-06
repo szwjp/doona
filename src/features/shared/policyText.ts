@@ -46,8 +46,10 @@ export function policyChoices(value: string | null, t: Translator, dialect: Dial
 }
 
 const nameProblems = {invalid: 'group.badName', taken: 'group.takenName'} as const;
-export function groupNameError(name: string, taken: ReadonlySet<string>, t: Translator): string | null {
+export function groupNameError(name: string, taken: ReadonlySet<string>, t: Translator, dae = false): string | null {
   if (!name.trim()) return t('nodes.nameMissing');
+  // dae's lexer starts an ID with an ASCII letter or underscore, and config/patch.go reserves must_ for routing.
+  if (dae && (!/^[A-Za-z_]/.test(name) || name.startsWith('must_'))) return t('group.daeNameStart');
   const problem = groupNameProblem(name, taken);
   return problem ? t(nameProblems[problem]) : null;
 }

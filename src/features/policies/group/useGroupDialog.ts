@@ -250,7 +250,7 @@ export function useGroupDialog(input: Input): GroupDialogView {
   const excluded = finalExcluded(groupName, context.outbounds.links);
   const [tried, setTried] = useState(false);
   const saving = useRef(false);
-  const nameProblem = creating && draft ? groupNameError(draft.name.trim(), input.taken, t) : null;
+  const nameProblem = creating && draft ? groupNameError(draft.name.trim(), input.taken, t, dialect === 'dae') : null;
   const session = useDialogSession();
   const [problem, setProblem] = useState<GroupDialogView['problem']>(null);
   const refuse = (text: string, kind?: Problem['kind'], refused?: Pick<Problem, 'lines' | 'backend'>) =>

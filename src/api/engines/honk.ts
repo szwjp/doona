@@ -159,8 +159,11 @@ export const honk: Engine = {
   daeText: true,
   // honk keeps the sections in its entry file; a node in an include is hand-written, not something its API owns.
   sectionsInIncludes: false,
-  // honk's group grammar has a per-group exit node.
+  // honk's node routes edit the main source.
+  nodeModule: null,
+  // honk's group grammar has a per-group exit node and a proxy chain section.
   groupExit: true,
+  chains: true,
   // honk reuses the probe connection when asked to.
   warmProbes: true
 };

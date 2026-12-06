@@ -127,8 +127,16 @@ export type Engine = {
   // entry file is read-only). A page that would otherwise treat an include as hand-written checks this before
   // refusing a write.
   sectionsInIncludes: boolean;
+  // The module the engine's node edit and delete address, or null when they address the main source.
+  nodeModule: string | null;
+  // The source a new group goes to, when the engine keeps its groups in a module of their own.
+  groupSource?(sources: ConfigSource[]): ConfigSource | null;
+  // The source that holds routing, when the engine keeps it in a module; null when no writable source holds it.
+  routingSource?(sources: ConfigSource[]): ConfigSource | null;
   // Whether the engine's configuration has honk's `exit` group field; dae has no such field.
   groupExit: boolean;
+  // Whether the engine's configuration has honk's proxy `chain` section; dae has no such section.
+  chains: boolean;
   // Whether the engine accepts a warm probe that reuses a connection; dae opens a fresh one per probe and refuses warm.
   warmProbes: boolean;
   nodeLinkSchemes: readonly string[] | null;
