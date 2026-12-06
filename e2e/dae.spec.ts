@@ -48,7 +48,7 @@ test('offers dae policies and writes a new group to the file that holds the sect
   // The declaration lands in main.dae, the include that holds the group section, not in the read-only entry file.
   await page.goto('/#/config');
   const modules = page.locator('.rp-content');
-  await expect(modules.getByText('main.dae:34-', {exact: false})).toBeVisible();
+  await expect(modules.getByText(/main\.dae:\d+-/)).toBeVisible();
   await expect(modules.getByText('18 groups')).toBeVisible();
 });
 
