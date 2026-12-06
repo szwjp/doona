@@ -52,6 +52,8 @@ describe('dae', () => {
     expect(groupSource([])).toBeNull();
     expect(groupSource([fallback])).toBe(fallback);
     expect(groupSource([source('include', 'config.d/global.dae', 'global {}')])).toBeNull();
+    // A demo backend may report the same path with the configuration directory prefixed.
+    expect(groupSource([{...fallback, path: '/etc/dae/config.d/group.dae'}])).toMatchObject({path: '/etc/dae/config.d/group.dae'});
     expect(groupSource([fallback, owner])).toBe(owner);
     expect(groupSource([fallback, {...owner, writable: false}])).toBeNull();
     expect(groupSource([fallback, owner, owner])).toBeNull();

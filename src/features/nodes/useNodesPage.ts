@@ -191,6 +191,10 @@ export function useNodesPage({go, query}: PageProps) {
   const daeText = engine.daeText;
   const nodeModule = engine.nodeModule;
   const chains = engine.chains;
+  const inNodeModule = useCallback(
+    (item: {source: ConfigSource}) => nodeModule !== null && (item.source.path === nodeModule || item.source.path.endsWith(`/${nodeModule}`)),
+    [nodeModule]
+  );
   const parsed =
     dialog?.kind === 'node' &&
     !byChain &&
@@ -260,13 +264,13 @@ export function useNodesPage({go, query}: PageProps) {
       if (
         !inline ||
         own.length !== 1 ||
-        (nodeModule !== null && own[0].source.path !== nodeModule) ||
+        (nodeModule !== null && !inNodeModule(own[0])) ||
         !editableSource(daeText, source.writable, own[0].source, isComplete(own[0].source))
       )
         return null;
       return () => open({kind: 'editNode', ...own[0]});
     },
-    [authored, authoredChains, chains, providers.data, daeText, nodeModule, source.writable, isComplete, open]
+    [authored, authoredChains, chains, providers.data, daeText, inNodeModule, nodeModule, source.writable, isComplete, open]
   );
   const chainHops = useCallback(
     (node: Node) => {
@@ -294,7 +298,7 @@ export function useNodesPage({go, query}: PageProps) {
     if (nodeModule !== null) {
       const elsewhere = new Set<string>();
       for (const places of [authored, authoredChains]) {
-        for (const {source, entry} of places) (source.path === nodeModule ? managed : elsewhere).add(entry.name);
+        for (const item of places) (inNodeModule(item) ? managed : elsewhere).add(item.entry.name);
       }
       for (const name of elsewhere) managed.delete(name);
     }
@@ -308,7 +312,7 @@ export function useNodesPage({go, query}: PageProps) {
         )
         .map(node => [node.id, node])
     );
-  }, [providers.data, resources?.nodes.can_manage, nodeList, nodeInInclude, nodeModule, authored, authoredChains]);
+  }, [providers.data, resources?.nodes.can_manage, nodeList, nodeInInclude, inNodeModule, nodeModule, authored, authoredChains]);
   // honk's DELETE refuses a proxy chain, so a chain declared once in an editable main source is deleted as text.
   const removableChains = useMemo(
     () =>

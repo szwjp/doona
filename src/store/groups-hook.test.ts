@@ -16,7 +16,10 @@ vi.mock('react', () => ({
 }));
 vi.mock('../api/index', () => ({getApi: () => state.api}));
 vi.mock('./nodes', async importOriginal => ({...(await importOriginal<typeof import('./nodes')>()), useNodes: () => ({data: state.nodes})}));
-vi.mock('./runtime', () => ({useCapabilities: () => ({data: state.capabilities})}));
+vi.mock('./runtime', () => ({
+  useCapabilities: () => ({data: state.capabilities}),
+  useVersion: () => ({data: {engine: {name: 'honk', version: 'v1'}}})
+}));
 vi.mock('./resource', () => ({
   useResource: <T>(resource: Resource<T>, {enabled = true} = {}) => {
     const name = normalizeResourceKey(resource.key);

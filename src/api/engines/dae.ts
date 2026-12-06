@@ -24,6 +24,9 @@ const extension = (capabilities: Capabilities): DaeConfig | undefined =>
 // treats backslashes in pairs, so a source holding either is not one the page can rewrite.
 const readable = (text: string) => !text.includes('*/') && !/\\\\['"]/.test(text);
 
+// The API reports a source's path relative to the configuration directory; a demo backend may prefix it.
+const pathIs = (path: string, wanted: string) => path === wanted || path.endsWith(`/${wanted}`);
+
 // cmd/config_layout.go:90-104 permits each section in one module, regardless of the basename.
 // cmd/config_groups.go:24,103-115 uses config.d/group.dae when no module declares the group.
 export function daeSectionTarget(sources: ConfigSource[], section: 'group' | 'routing'): ConfigSource | null {
@@ -33,7 +36,7 @@ export function daeSectionTarget(sources: ConfigSource[], section: 'group' | 'ro
     if (source.kind !== 'main' && source.kind !== 'include') continue;
     if (!readable(source.content)) return null;
     const writable = source.kind === 'include' && source.writable;
-    if (section === 'group' && writable && source.path === 'config.d/group.dae') fallback = source;
+    if (section === 'group' && writable && pathIs(source.path, 'config.d/group.dae')) fallback = source;
     for (const block of scanConfig(source.content).blocks) {
       if (block.name !== section) continue;
       if (owner || !writable) return null;

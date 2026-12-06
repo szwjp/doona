@@ -129,9 +129,7 @@ it.each([
   store.capabilities = {...capabilities, resources: {...capabilities.resources, nodes: {...capabilities.resources.nodes, can_manage: canManage}}};
   store.nodes = [{id: 'n', name: 'included', provider_id: 'p', protocol: 'http', group_ids: []} as unknown as Node];
   store.providers = [{id: 'p', kind, name: 'provider'}] as Provider[];
-  store.sources = modules.map(
-    name => ({kind: 'include', path: `config.d/${name}.dae`, content: "node { included: 'http://proxy:80' }"}) as ConfigSource
-  );
+  store.sources = modules.map(name => ({kind: 'include', path: `config.d/${name}.dae`, content: "node { included: 'http://proxy:80' }"}) as ConfigSource);
   store.removeNode.mockResolvedValue(true);
   read().setDialog({kind: 'removeNodes', items: [store.nodes[0]], onRemoved: vi.fn()});
   expect(read().removeNodes).toEqual(allowed ? [store.nodes[0]] : []);
