@@ -39,10 +39,9 @@ export function TileHead({icon, tint, kind, layout, label, tip, children}: TileH
 }
 
 // A control card's line never wraps: by the card's own width it shows its label whole, then without the label's icon,
-// then the icon alone. The label and its icon are measured whole — with every part drawn, whatever step is committed —
-// and the control beside them fits itself to the room that is left; measuring the whole line instead would let the step
-// decide the measurement that decides the step, which on WebKit packs and unpacks forever. A resize, new words or a late
-// web font measure it again, and a new step commits before the browser paints.
+// then the icon alone. The whole line is measured with every part drawn, whatever step is committed, so the step does
+// not decide the measurement that decides it. A resize, new words or a late web font measure it again, and a new step
+// commits before the browser paints; measurements coalesce to one per frame so WebKit can yield between them.
 type ControlStep = 'full' | 'bare' | 'icon';
 function ControlLine({tile, label, children}: {tile: TileHeader; label: string; children: ReactNode}) {
   const ref = useRef<HTMLDivElement>(null);
@@ -54,13 +53,14 @@ function ControlLine({tile, label, children}: {tile: TileHeader; label: string; 
     const measure = () => {
       const room = row.clientWidth;
       if (!room) return;
-      // Every part whole: the step's own hiding rules would otherwise shrink the line they are chosen by.
+      // Every part whole: the step's own hiding rules would otherwise shrink the line they are chosen by. The line is
+      // the label, its icon and the control beside them, so the step keeps the whole line on one row.
       const committed = row.dataset.step;
       row.dataset.step = 'full';
       row.dataset.probe = '';
+      const whole = row.getBoundingClientRect().width;
       const head = row.firstElementChild as HTMLElement;
-      const whole = head.getBoundingClientRect().width;
-      const icon = head.querySelector('svg')?.getBoundingClientRect().width ?? 0;
+      const icon = head.firstElementChild!.getBoundingClientRect().width + (parseFloat(getComputedStyle(head).columnGap) || 0);
       delete row.dataset.probe;
       row.dataset.step = committed ?? 'full';
       setStep(whole <= room + 0.5 ? 'full' : whole - icon <= room + 0.5 ? 'bare' : 'icon');
