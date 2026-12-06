@@ -9,7 +9,7 @@ import {deferred} from './testHelpers';
 const state = vi.hoisted(() => ({api: null as unknown as Api, cell: null as unknown as ReturnType<typeof actionCell>}));
 vi.mock('react', async original => ({...(await original<typeof import('react')>()), useCallback: (callback: unknown) => callback}));
 vi.mock('../api/index', () => ({getApi: () => state.api}));
-vi.mock('./runtime', () => ({useCapabilities: () => ({data: capabilities})}));
+vi.mock('./runtime', () => ({useCapabilities: () => ({data: capabilities}), useVersion: () => ({data: {engine: {name: 'honk', version: 'v1'}}})}));
 vi.mock('./probeOptions', async original => ({
   ...(await original<typeof import('./probeOptions')>()),
   useProbeOptions: () => ({choice: 'dns_udp', family: 'ipv6', cold: true, leaves: true})

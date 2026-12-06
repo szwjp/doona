@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {capabilities} from '../../../mock/fixtures';
 import {daeCapabilities} from '../../../mock/fixtures/dae';
 import {normalizeCapabilities} from '../capabilities';
-import type {Capabilities, ReportedCapabilities} from '../model';
+import type {Capabilities, ConfigSource, ReportedCapabilities} from '../model';
 import {engineOf, type EngineSubject} from '.';
 import {daeGlobal} from './daeSettings';
 import {daeListener} from './dae';
@@ -28,6 +28,58 @@ describe('dae', () => {
     expect(dae.flowDemandGraceSeconds).toBeNull();
   });
 
+  it('addresses dae nodes and probes the way the engine does', () => {
+    expect(dae.nodeModule).toBe('config.d/node.dae');
+    expect(dae.warmProbes).toBe(false);
+    expect(dae.groupExit).toBe(false);
+  });
+
+  it('writes a new group to the module that owns the section, else config.d/group.dae', () => {
+    const source = (kind: 'main' | 'include', path: string, content: string): ConfigSource => ({
+      kind,
+      id: kind,
+      path,
+      writable: kind === 'include',
+      content,
+      content_sha256: '',
+      bytes: content.length,
+      line_count: content.split('\n').length,
+      loaded_at: ''
+    });
+    const fallback = source('include', 'config.d/group.dae', '');
+    const owner = source('include', 'config.d/main.dae', 'group {}');
+    const groupSource = dae.groupSource!;
+    expect(groupSource([])).toBeNull();
+    expect(groupSource([fallback])).toBe(fallback);
+    expect(groupSource([source('include', 'config.d/global.dae', 'global {}')])).toBeNull();
+    // A demo backend may report the same path with the configuration directory prefixed.
+    expect(groupSource([{...fallback, path: '/etc/dae/config.d/group.dae'}])).toMatchObject({path: '/etc/dae/config.d/group.dae'});
+    expect(groupSource([fallback, owner])).toBe(owner);
+    expect(groupSource([fallback, {...owner, writable: false}])).toBeNull();
+    expect(groupSource([fallback, owner, owner])).toBeNull();
+    // A source the page cannot reproduce is not written back.
+    expect(groupSource([fallback, source('include', 'config.d/notes.dae', '/* group {} */')])).toBeNull();
+  });
+
+  it('writes the outbound mode only to the module that owns routing', () => {
+    const source = (path: string, content: string): ConfigSource => ({
+      kind: 'include',
+      id: path,
+      path,
+      writable: true,
+      content,
+      content_sha256: '',
+      bytes: content.length,
+      line_count: content.split('\n').length,
+      loaded_at: ''
+    });
+    const routing = source('config.d/routing.dae', 'routing {}');
+    expect(dae.routingSource!([routing])).toBe(routing);
+    expect(dae.routingSource!([source('config.d/global.dae', 'global {}')])).toBeNull();
+    expect(dae.routingSource!([routing, {...routing, id: 'copy'}])).toBeNull();
+    expect(dae.routingSource!([source('config.d/notes.dae', '/* routing {} */')])).toBeNull();
+  });
+
   it('reports the bound listener from its config extension', () => {
     expect(daeListener(daeCapabilities)).toBe('0.0.0.0:9527');
     expect(daeListener(capabilities)).toBeNull();
@@ -38,11 +90,38 @@ describe('dae', () => {
   it('accepts the share-link schemes dae parses and not honk-only ones', () => {
     // dae docs/en/configuration/api.md lists vless, vmess, trojan, ss, ssr, socks, http, hysteria2, tuic, juicity,
     // anytls and naive.
-    for (const scheme of ['http', 'socks', 'socks5', 'ss', 'ssr', 'trojan', 'vmess', 'vless', 'hysteria2', 'tuic', 'juicity', 'anytls', 'naive'])
+    for (const scheme of [
+      'http',
+      'https',
+      'socks',
+      'socks5',
+      'ss',
+      'shadowsocks',
+      'ssr',
+      'trojan',
+      'trojan-go',
+      'vmess',
+      'vless',
+      'hysteria2',
+      'hy2',
+      'tuic',
+      'juicity',
+      'anytls',
+      'naive+https',
+      'shadowtls',
+      'shadow-tls',
+      'simpleobfs',
+      'tls',
+      'utls',
+      'ws',
+      'wss'
+    ])
       expect(dae.nodeLinkSchemes).toContain(scheme);
     expect(dae.nodeLinkSchemes).not.toContain('garbage');
-    // honk's legacy hysteria v1 scheme is not in dae's list.
-    expect(dae.nodeLinkSchemes).not.toContain('hysteria');
+    // dae comments socks4/4a out and refuses naive+quic.
+    expect(dae.nodeLinkSchemes).not.toContain('socks4');
+    expect(dae.nodeLinkSchemes).not.toContain('socks4a');
+    expect(dae.nodeLinkSchemes).not.toContain('naive');
   });
 
   it('offers the global fields dae parses and leaves honk-only ones out', () => {

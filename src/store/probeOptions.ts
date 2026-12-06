@@ -79,7 +79,8 @@ export function optionsProbe(
   target: ProbeRequest['target'],
   options: ProbeOptions = probeDefaults,
   group?: Group,
-  protocols?: Array<string | null>
+  protocols?: Array<string | null>,
+  warmProbes = true
 ): ProbeRequest | null {
   // A choice the target cannot carry falls back to HTTP, then to the first it can; probeFallback reports the swap.
   const choice = latencyProbeChoice(probeChoices(capabilities, target.type, group, protocols), options.choice);
@@ -91,7 +92,7 @@ export function optionsProbe(
     kind: choice.kind,
     transport: [...choice.transport],
     ip_version: options.family !== 'auto' && versions.includes(options.family) ? options.family : auto,
-    warmth: options.cold ? 'cold' : 'warm',
+    warmth: options.cold || !warmProbes ? 'cold' : 'warm',
     ...(target.type === 'group' ? {members: options.leaves ? 'leaves' : 'direct'} : {})
   };
   return request;

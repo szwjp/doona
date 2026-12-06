@@ -1,6 +1,7 @@
 import {daeGlobal, daeRestartOnly} from './daeSettings';
 import {snippet} from './snippet';
-import type {Capabilities} from '../model';
+import {scanConfig} from '../../dae/text';
+import type {Capabilities, ConfigSource} from '../model';
 import type {Engine, EngineReason, EngineSubject} from './types';
 
 // dae reads its API settings from `api { }` at startup; a reload that changes them is rejected, and the file holding
@@ -18,6 +19,32 @@ type DaeConfig = {
 };
 const extension = (capabilities: Capabilities): DaeConfig | undefined =>
   (capabilities.resources.config as unknown as Record<string, unknown>)['x-dae'] as DaeConfig | undefined;
+
+// The lexer in the module's drop-in files also skips /* ... */. doona's structural scanner only skips # comments and
+// treats backslashes in pairs, so a source holding either is not one the page can rewrite.
+const readable = (text: string) => !text.includes('*/') && !/\\\\['"]/.test(text);
+
+// The API reports a source's path relative to the configuration directory; a demo backend may prefix it.
+const pathIs = (path: string, wanted: string) => path === wanted || path.endsWith(`/${wanted}`);
+
+// cmd/config_layout.go:90-104 permits each section in one module, regardless of the basename.
+// cmd/config_groups.go:24,103-115 uses config.d/group.dae when no module declares the group.
+export function daeSectionTarget(sources: ConfigSource[], section: 'group' | 'routing'): ConfigSource | null {
+  let owner: ConfigSource | null = null;
+  let fallback: ConfigSource | null = null;
+  for (const source of sources) {
+    if (source.kind !== 'main' && source.kind !== 'include') continue;
+    if (!readable(source.content)) return null;
+    const writable = source.kind === 'include' && source.writable;
+    if (section === 'group' && writable && pathIs(source.path, 'config.d/group.dae')) fallback = source;
+    for (const block of scanConfig(source.content).blocks) {
+      if (block.name !== section) continue;
+      if (owner || !writable) return null;
+      owner = source;
+    }
+  }
+  return owner ?? fallback;
+}
 
 // The address the engine bound, as it reports it in its config extension. Null for an engine or build that does not
 // report one. A wildcard bind (0.0.0.0) is not dialable: the page shows it next to the URL it actually uses.
@@ -103,8 +130,34 @@ function reason(subject: EngineSubject, capabilities: Capabilities): EngineReaso
 export const dae: Engine = {
   id: 'dae',
   dialect: 'dae',
-  // dae docs/en/configuration/api.md: share links parse for these schemes; anything else answers 422.
-  nodeLinkSchemes: ['http', 'socks', 'socks4', 'socks4a', 'socks5', 'ss', 'ssr', 'trojan', 'vmess', 'vless', 'hysteria2', 'tuic', 'juicity', 'anytls', 'naive'],
+  // cmd/config_nodes.go:69-102 constructs the dialer; component/outbound/outbound.go:9-32 imports the registrations
+  // from the outbound revision pinned in go.mod. socks4/4a are commented out and naive+quic refuses construction.
+  nodeLinkSchemes: [
+    'http',
+    'https',
+    'socks',
+    'socks5',
+    'ss',
+    'shadowsocks',
+    'ssr',
+    'vmess',
+    'vless',
+    'trojan',
+    'trojan-go',
+    'tuic',
+    'juicity',
+    'hysteria2',
+    'hy2',
+    'anytls',
+    'naive+https',
+    'shadowtls',
+    'shadow-tls',
+    'simpleobfs',
+    'tls',
+    'utls',
+    'ws',
+    'wss'
+  ],
   flowDemandGraceSeconds: null,
   globalSettings: daeGlobal,
   restartOnly: daeRestartOnly,
@@ -119,6 +172,15 @@ export const dae: Engine = {
   snippet,
   redactedSections: () => [],
   daeText: true,
-  // The managed layout: config.d/*.dae holds the sections and config.dae only includes them.
-  sectionsInIncludes: true
+  // cmd/config_nodes.go:37: node create, update and delete all address config.d/node.dae.
+  nodeModule: 'config.d/node.dae',
+  // A new group goes to the module that owns the group section, or to group.dae as dae does.
+  groupSource: sources => daeSectionTarget(sources, 'group'),
+  // The mode marker goes to the module that owns routing; dae has no default routing module.
+  routingSource: sources => daeSectionTarget(sources, 'routing'),
+  // dae's group grammar has no exit field and no proxy chain section.
+  groupExit: false,
+  chains: false,
+  // component/nativeapi/handlers_probes.go:85-88 refuses a warm probe: dae opens a fresh connection per probe.
+  warmProbes: false
 };

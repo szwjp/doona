@@ -1,5 +1,6 @@
 import {useCallback, useMemo} from 'react';
-import {useCapabilities} from './runtime';
+import {useCapabilities, useVersion} from './runtime';
+import {engineOf} from '../api/engines';
 import {useCompleteness, useConfig, useConfigEditor, type ConfigTransform} from './config';
 import type {ConfigDiagnostic, ConfigSource} from '../api/model';
 import {LocalError} from '../api/error';
@@ -55,8 +56,17 @@ export function useMainSourceEdit(): MainSourceEdit & {checking: boolean} {
   const sources = useMemo(() => config.data?.sources ?? [], [config.data?.sources]);
   const complete = useCompleteness(sources);
   const writableSources = sources.filter(source => source.writable);
-  // A source whose text the page cannot reproduce, such as a redacted copy, is not written back.
-  const pick = (section?: string) => pickTarget(sources, complete, section);
+  const engine = engineOf(useVersion().data);
+  // A source whose text the page cannot reproduce, such as a redacted copy, is not written back. An engine that keeps
+  // groups in a module of their own names the target, including dae's config.d/group.dae fallback.
+  const pick = (section?: string) => {
+    const named = section === 'group' ? engine.groupSource : section === 'routing' ? engine.routingSource : undefined;
+    if (named) {
+      const source = named(sources);
+      return source && complete(source) === true ? source : null;
+    }
+    return pickTarget(sources, complete, section);
+  };
   const main = pick();
   // While a digest check is still running nothing is wrong yet; the notice waits for a verdict.
   const incomplete = writableSources.some(source => complete(source) === false);

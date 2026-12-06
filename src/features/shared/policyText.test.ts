@@ -75,4 +75,8 @@ it('distinguishes an empty group name from invalid characters', async () => {
   const {groupNameError} = await import('./policyText');
   expect(groupNameError('  ', new Set(), t)).toBe(t('nodes.nameMissing'));
   expect(groupNameError('bad/name', new Set(), t)).toBe(t('group.badName'));
+  // dae's lexer starts an ID with a letter or underscore, and config/patch.go reserves must_ for mandatory routing.
+  expect(groupNameError('must_proxy', new Set(), t, true)).toBe(t('group.daeNameStart'));
+  expect(groupNameError('9proxy', new Set(), t, true)).toBe(t('group.daeNameStart'));
+  expect(groupNameError('must_proxy', new Set(), t)).toBeNull();
 });
