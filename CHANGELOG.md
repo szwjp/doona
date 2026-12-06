@@ -6,6 +6,25 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Entries live in [changes/](changes/) until release.
 
+## [0.1.0-rc.20] - 2026-12-06
+
+### Changed
+
+- The node name column no longer takes twice the spare width, so the groups column shows more group names before folding the rest into +N. (#720)
+
+### Fixed
+
+- A control card's line is measured with the control beside it again, so the mode control no longer covers Apply and dashboard card rows settle at every width. (#7)
+- A dae probe is sent cold, because dae opens a fresh connection for each probe and refuses a warm one with 422. (#6)
+- Only nodes declared in `config.d/node.dae` can be edited or removed, the module dae's node routes address. (#6)
+- A new group goes to the module that owns the group section, else `config.d/group.dae`; the outbound mode goes only to the module that owns routing. (#6)
+- dae group names start with a letter or underscore and `must_` is reserved. (#6)
+- The group exit and proxy chains are offered only on honk, whose grammar has them. (#6)
+- dae's share-link schemes match its dialer registrations, and a group or routing write skips a source the structural scanner cannot reproduce. (#6)
+- A node's latency shows its latest TCP data result, so an older failed background check no longer hides a later successful probe. (#721)
+- A pinned policy group shows its pinned status with the health lights, so a long current node name no longer overlaps it. (#712)
+- A control card's label step no longer packs and unpacks forever on WebKit, which froze the page before it could paint.
+
 ## [0.1.0-rc.19] - 2026-11-20
 
 ### Added
@@ -1195,7 +1214,8 @@ Entries live in [changes/](changes/) until release.
 
 - Keep table columns and action cells visible and prevent cards and controls from overflowing.
 
-[Unreleased]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.19...HEAD
+[Unreleased]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.20...HEAD
+[0.1.0-rc.20]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.19...v0.1.0-rc.20
 [0.1.0-rc.19]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.10...v0.1.0-rc.19
 [0.1.0-rc.10]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.9...v0.1.0-rc.10
 [0.1.0-rc.9]: https://github.com/Zakkaus/doona/compare/v0.1.0-rc.8...v0.1.0-rc.9
