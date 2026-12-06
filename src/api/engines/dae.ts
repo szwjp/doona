@@ -120,5 +120,7 @@ export const dae: Engine = {
   redactedSections: () => [],
   daeText: true,
   // The managed layout: config.d/*.dae holds the sections and config.dae only includes them.
-  sectionsInIncludes: true
+  sectionsInIncludes: true,
+  // dae's group grammar has no exit field.
+  groupExit: false
 };

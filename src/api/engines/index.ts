@@ -15,6 +15,7 @@ const unknown: Engine = {
   redactedSections: () => [],
   daeText: false,
   sectionsInIncludes: false,
+  groupExit: false,
   nodeLinkSchemes: null,
   globalSettings: null,
   restartOnly: [],

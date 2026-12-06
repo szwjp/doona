@@ -1,14 +1,14 @@
 # Contributor: Zakkaus <zakk@gentoozh.org>
 # Maintainer: Zakkaus <zakk@gentoozh.org>
 pkgname=doona
-pkgver=0.1.0_rc6
+pkgver=0.1.0_rc8
 pkgrel=0
 _pkgver=${pkgver/_beta/-beta.}
 _pkgver=${_pkgver/_rc/-rc.}
 pkgdesc="Web UI for the daeuniverse engines"
 url="https://github.com/Zakkaus/doona"
 arch="noarch"
-license="GPL-3.0-only AND 0BSD AND Apache-2.0 AND BSD-3-Clause AND ISC AND MIT AND CC-BY-3.0 AND CC-BY-4.0 AND CC-BY-SA-4.0 AND CC0-1.0 AND LicenseRef-GitHub-Logos"
+license="AGPL-3.0-only AND GPL-3.0-only AND 0BSD AND Apache-2.0 AND BSD-3-Clause AND ISC AND MIT AND CC-BY-3.0 AND CC-BY-4.0 AND CC-BY-SA-4.0 AND CC0-1.0 AND LicenseRef-GitHub-Logos"
 subpackages="$pkgname-doc $pkgname-fonts:_fonts $pkgname-precompressed:_precompressed"
 source="$url/releases/download/v$_pkgver/$pkgname-$_pkgver.tar.gz
 	$url/releases/download/v$_pkgver/$pkgname-fonts-$_pkgver.tar.gz
@@ -51,7 +51,7 @@ _precompressed() {
 }
 
 sha512sums="
-10bbf5367e4c8db96a8c9e5cb2ddd723f99ccfc5ecfe0df928f32079a8d49193fd1dd58e87db3845e34fd7400de7e6e12de132ba5345e2e565fb5c784acb10dc  doona-0.1.0-rc.6.tar.gz
-2b44352f4ccfd17088254827ad5a36a9742b2179fadf636e145128abf47f1dae7e3efdc83b838206fe39add76172edb78d1d568b20bf7a0cef835f5cea6ab71c  doona-fonts-0.1.0-rc.6.tar.gz
-c618327aaa8d267dab01bb404145a7ad33559e39bf88c114d195ae70a879352221884657059ff99fd63065334c6acd79d29a0c229d071e12608f14e1c7b77b28  doona-precompressed-0.1.0-rc.6.tar.gz
+6b68fa67b2e558e163f664aca6a88d72fe9d6d669c9fe649cada41ae4984dc930e54527a6bd82d93964f4e7a451649ac26d71db287cb82b61dea4118a728577a  doona-0.1.0-rc.8.tar.gz
+3f5b2af24d3afadb2566533e622495a4b9863a93adeef02f7c796ca62eeae47492c7c53039a85b6c2ec0bef6c5be13d7c9a7f5072f9223192bd996958afc0a4c  doona-fonts-0.1.0-rc.8.tar.gz
+42993b5caf8c01d9e6a4f60b4648ec923a3917cc70a13a78f05f03027284bdd10a8681982e6c4fa0d8cef4f921a798c01e92a85f0b95dd5608a08ccb17dfe220  doona-precompressed-0.1.0-rc.8.tar.gz
 "

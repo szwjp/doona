@@ -127,6 +127,8 @@ export type Engine = {
   // entry file is read-only). A page that would otherwise treat an include as hand-written checks this before
   // refusing a write.
   sectionsInIncludes: boolean;
+  // Whether the engine's configuration has honk's `exit` group field; dae has no such field.
+  groupExit: boolean;
   nodeLinkSchemes: readonly string[] | null;
   globalSettings: SettingsSection | null;
   // The global settings the engine applies only when it restarts, so a write that changes them is refused.

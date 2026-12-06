@@ -158,5 +158,7 @@ export const honk: Engine = {
       .map(block => ({block, name: 'experimental.native_api'})),
   daeText: true,
   // honk keeps the sections in its entry file; a node in an include is hand-written, not something its API owns.
-  sectionsInIncludes: false
+  sectionsInIncludes: false,
+  // honk's group grammar has a per-group exit node.
+  groupExit: true
 };
